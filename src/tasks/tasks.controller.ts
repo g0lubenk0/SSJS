@@ -37,6 +37,11 @@ export class TasksController {
     return this.tasksService.findOne(id);
   }
 
+  @Patch(':id/done')
+  markAsDone(@Param('id', ParseUUIDPipe) id: string) {
+    return this.tasksService.markAsDone(id);
+  }
+
   @Patch(':id')
   update(@Param('id', ParseUUIDPipe) id: string, @Body() dto: UpdateTaskDto) {
     return this.tasksService.update(id, dto);

@@ -1,12 +1,17 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { Task } from './interfaces/task.interface';
+import { TasksRepository } from './repositories/tasks.repository';
 
 @Injectable()
 export class TasksService {
-  private tasks: Task[] = [];
+  constructor(private readonly tasksRepository: TasksRepository) {}
 
   create(dto: CreateTaskDto): Task {
     const task: Task = {
@@ -17,24 +22,22 @@ export class TasksService {
       priority: dto.priority,
     };
 
-    this.tasks.push(task);
-    return task;
+    return this.tasksRepository.create(task);
   }
 
   findAll(page: number, limit: number) {
-    const start = (page - 1) * limit;
-    const data = this.tasks.slice(start, start + limit);
+    const { data, total } = this.tasksRepository.findAll(page, limit);
 
     return {
       data,
-      total: this.tasks.length,
+      total,
       page,
       limit,
     };
   }
 
   findOne(id: string): Task {
-    const task = this.tasks.find((item) => item.id === id);
+    const task = this.tasksRepository.findOne(id);
 
     if (!task) {
       throw new NotFoundException(`Task with id ${id} not found`);
@@ -44,14 +47,32 @@ export class TasksService {
   }
 
   update(id: string, dto: UpdateTaskDto): Task {
-    const task = this.findOne(id);
-    Object.assign(task, dto);
+    const task = this.tasksRepository.update(id, dto);
+
+    if (!task) {
+      throw new NotFoundException(`Task with id ${id} not found`);
+    }
+
     return task;
   }
 
   remove(id: string): Task {
-    const task = this.findOne(id);
-    this.tasks = this.tasks.filter((item) => item.id !== id);
+    const task = this.tasksRepository.remove(id);
+
+    if (!task) {
+      throw new NotFoundException(`Task with id ${id} not found`);
+    }
+
     return task;
+  }
+
+  markAsDone(id: string): Task {
+    const task = this.findOne(id);
+
+    if (task.isDone) {
+      throw new BadRequestException('Task is already done');
+    }
+
+    return this.tasksRepository.update(id, { isDone: true })!;
   }
 }

@@ -1,47 +1,64 @@
 import { Injectable } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../../prisma/prisma.service';
 import { Task } from '../interfaces/task.interface';
 
 @Injectable()
 export class TasksRepository {
-  private tasks: Task[] = [];
+  constructor(private readonly prisma: PrismaService) {}
 
-  create(task: Task): Task {
-    this.tasks.push(task);
-    return task;
+  create(data: Prisma.TaskUncheckedCreateInput): Promise<Task> {
+    return this.prisma.task.create({ data });
   }
 
-  findAll(page: number, limit: number): { data: Task[]; total: number } {
-    const start = (page - 1) * limit;
+  async findAll(
+    page: number,
+    limit: number,
+  ): Promise<{ data: Task[]; total: number }> {
+    const [data, total] = await this.prisma.$transaction([
+      this.prisma.task.findMany({
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { id: 'asc' },
+      }),
+      this.prisma.task.count(),
+    ]);
 
-    return {
-      data: this.tasks.slice(start, start + limit),
-      total: this.tasks.length,
-    };
+    return { data, total };
   }
 
-  findOne(id: string): Task | undefined {
-    return this.tasks.find((task) => task.id === id);
+  findOne(id: number): Promise<Task | null> {
+    return this.prisma.task.findUnique({ where: { id } });
   }
 
-  update(id: string, changes: Partial<Task>): Task | undefined {
-    const task = this.findOne(id);
+  async update(
+    id: number,
+    data: Prisma.TaskUncheckedUpdateInput,
+  ): Promise<Task | null> {
+    const task = await this.findOne(id);
 
     if (!task) {
-      return undefined;
+      return null;
     }
 
-    Object.assign(task, changes);
-    return task;
+    return this.prisma.task.update({ where: { id }, data });
   }
 
-  remove(id: string): Task | undefined {
-    const task = this.findOne(id);
+  async remove(id: number): Promise<Task | null> {
+    const task = await this.findOne(id);
 
     if (!task) {
-      return undefined;
+      return null;
     }
 
-    this.tasks = this.tasks.filter((item) => item.id !== id);
-    return task;
+    return this.prisma.task.delete({ where: { id } });
+  }
+
+  async projectExists(projectId: number): Promise<boolean> {
+    const project = await this.prisma.project.findUnique({
+      where: { id: projectId },
+    });
+
+    return project !== null;
   }
 }

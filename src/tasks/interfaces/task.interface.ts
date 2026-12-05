@@ -1,7 +1,8 @@
 export interface Task {
-  id: string;
+  id: number;
   title: string;
-  description: string;
+  description: string | null;
   isDone: boolean;
   priority: number;
+  projectId: number;
 }

@@ -1,4 +1,4 @@
-﻿import { IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 
 export class CreateTaskDto {
   @IsString()
@@ -13,4 +13,8 @@ export class CreateTaskDto {
   @Min(1)
   @Max(5)
   priority: number;
+
+  @IsInt()
+  @Min(1)
+  projectId: number;
 }

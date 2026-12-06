@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateProjectDto } from './dto/create-project.dto';
 import { UpdateProjectDto } from './dto/update-project.dto';
@@ -7,8 +12,10 @@ import { UpdateProjectDto } from './dto/update-project.dto';
 export class ProjectsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(dto: CreateProjectDto) {
-    return this.prisma.project.create({ data: { name: dto.name } });
+  create(dto: CreateProjectDto, ownerId: number) {
+    return this.prisma.project.create({
+      data: { name: dto.name, ownerId },
+    });
   }
 
   findAll() {
@@ -28,8 +35,13 @@ export class ProjectsService {
     return project;
   }
 
-  async update(id: number, dto: UpdateProjectDto) {
-    await this.findOne(id);
+  async update(id: number, dto: UpdateProjectDto, user: AuthUser) {
+    const project = await this.findOne(id);
+
+    if (user.role !== 'admin' && project.ownerId !== user.sub) {
+      throw new ForbiddenException('You do not have access to this project');
+    }
+
     return this.prisma.project.update({ where: { id }, data: dto });
   }
 

@@ -9,7 +9,11 @@ import {
   Patch,
   Post,
   Query,
+  Req,
+  UseGuards,
 } from '@nestjs/common';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { AuthUser } from '../auth/interfaces/auth-user.interface';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { TasksService } from './tasks.service';
@@ -19,8 +23,9 @@ export class TasksController {
   constructor(private readonly tasksService: TasksService) {}
 
   @Post()
-  create(@Body() dto: CreateTaskDto) {
-    return this.tasksService.create(dto);
+  @UseGuards(JwtAuthGuard)
+  create(@Body() dto: CreateTaskDto, @Req() req: { user: AuthUser }) {
+    return this.tasksService.create(dto, req.user);
   }
 
   @Get()
@@ -37,17 +42,30 @@ export class TasksController {
   }
 
   @Patch(':id/done')
-  markAsDone(@Param('id', ParseIntPipe) id: number) {
-    return this.tasksService.markAsDone(id);
+  @UseGuards(JwtAuthGuard)
+  markAsDone(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user: AuthUser },
+  ) {
+    return this.tasksService.markAsDone(id, req.user);
   }
 
   @Patch(':id')
-  update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateTaskDto) {
-    return this.tasksService.update(id, dto);
+  @UseGuards(JwtAuthGuard)
+  update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateTaskDto,
+    @Req() req: { user: AuthUser },
+  ) {
+    return this.tasksService.update(id, dto, req.user);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
-    return this.tasksService.remove(id);
+  @UseGuards(JwtAuthGuard)
+  remove(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() req: { user: AuthUser },
+  ) {
+    return this.tasksService.remove(id, req.user);
   }
 }

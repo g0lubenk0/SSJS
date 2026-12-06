@@ -3,6 +3,10 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 import { Task } from '../interfaces/task.interface';
 
+export type TaskWithProjectOwner = Prisma.TaskGetPayload<{
+  include: { project: { select: { ownerId: true } } };
+}>;
+
 @Injectable()
 export class TasksRepository {
   constructor(private readonly prisma: PrismaService) {}
@@ -31,6 +35,13 @@ export class TasksRepository {
     return this.prisma.task.findUnique({ where: { id } });
   }
 
+  findOneWithProject(id: number): Promise<TaskWithProjectOwner | null> {
+    return this.prisma.task.findUnique({
+      where: { id },
+      include: { project: { select: { ownerId: true } } },
+    });
+  }
+
   async update(
     id: number,
     data: Prisma.TaskUncheckedUpdateInput,
@@ -54,11 +65,12 @@ export class TasksRepository {
     return this.prisma.task.delete({ where: { id } });
   }
 
-  async projectExists(projectId: number): Promise<boolean> {
+  async projectOwnerId(projectId: number): Promise<number | null> {
     const project = await this.prisma.project.findUnique({
       where: { id: projectId },
+      select: { ownerId: true },
     });
 
-    return project !== null;
+    return project?.ownerId ?? null;
   }
 }

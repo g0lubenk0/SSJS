@@ -1,10 +1,10 @@
 import {
-  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { AuthUser } from '../auth/interfaces/auth-user.interface';
+import { TaskAlreadyDoneException } from '../common/exceptions/task-already-done.exception';
 import { CreateTaskDto } from './dto/create-task.dto';
 import { UpdateTaskDto } from './dto/update-task.dto';
 import { Task } from './interfaces/task.interface';
@@ -102,7 +102,7 @@ export class TasksService {
     this.checkOwnership(task.project.ownerId, user);
 
     if (task.isDone) {
-      throw new BadRequestException('Task is already done');
+      throw new TaskAlreadyDoneException(id);
     }
 
     return (await this.tasksRepository.update(id, { isDone: true }))!;
